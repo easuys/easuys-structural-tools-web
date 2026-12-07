@@ -31,3 +31,5 @@ the API can verify challenges. To enable it:
 
 Do not put the secret key in this repository. The direct mailto enquiry link
 remains available while verification is disabled.
+
+© EA Suys BV. Alle rechten voorbehouden. All rights reserved.
