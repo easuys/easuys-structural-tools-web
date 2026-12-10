@@ -15,19 +15,10 @@ DNS target for GoDaddy:
 
 The `CNAME` file maps this GitHub Pages project to `structural.easuys.com`.
 
-## Turnstile enquiry verification
+## Project enquiries
 
-Turnstile is disabled in the frontend with `TURNSTILE_ENABLED = false` until
-the API can verify challenges. To enable it:
+The result panel offers a plain e-mail link (owner decision of 09/12/2026). The link opens a draft in the
+visitor's own mail program with the tool and the result summary filled in. There is no enquiry form and no
+human-verification widget: the page sends nothing but calculation inputs to the API.
 
-1. Configure the Turnstile widget for `structural.easuys.com` and use its site
-   key in `app.ts` as `TURNSTILE_SITE_KEY`. Add preview hostnames only when
-   those previews should show the challenge.
-2. Configure `TURNSTILE_SECRET_KEY` as a secret in the API Worker environment
-   with `wrangler secret put TURNSTILE_SECRET_KEY`, then deploy the API change
-   that verifies submitted tokens.
-3. After the API secret and hostname are active, set `TURNSTILE_ENABLED` to
-   `true` in `app.ts` and run `npm run build`.
-
-Do not put the secret key in this repository. The direct mailto enquiry link
-remains available while verification is disabled.
+© EA Suys BV. Alle rechten voorbehouden. All rights reserved.

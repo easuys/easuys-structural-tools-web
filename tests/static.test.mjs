@@ -10,7 +10,6 @@ import {
   TOOL_AVAILABILITY,
   TOOL_CATALOG,
   TOOL_GROUP_ORDER,
-  TURNSTILE_ENABLED,
   buildAvailabilityNotice,
   buildEvidenceBadge,
   buildEvidenceChipHtml,
@@ -104,8 +103,8 @@ test("frontend is configured for structural subdomain and private API", async ()
   assert.match(html, /data-result-placeholder/);
   assert.match(html, /data-result-output hidden/);
   assert.match(html, /data-print disabled/);
-  assert.match(readme, /TURNSTILE_SECRET_KEY/);
-  assert.match(readme, /TURNSTILE_ENABLED/);
+  assert.match(readme, /plain e-mail link/);
+  assert.doesNotMatch(readme, /TURNSTILE/);
   assert.match(html, /downloadable JSON or HTML output/);
   assert.match(html, /data-download/);
   assert.match(html, /data-download-html/);
@@ -220,14 +219,13 @@ test("frontend catalog has all first-wave tools and contains no formulas", async
   const appJs = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const appTs = await readFile(new URL("../app.ts", import.meta.url), "utf8");
   assert.match(appTs, /as HTMLTextAreaElement/);
-  assert.match(appTs, /const TURNSTILE_SITE_KEY = "0x4AAAAAADYeVJCZgqihubKs"/);
-  assert.match(appTs, /const TURNSTILE_SCRIPT_URL = "https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit"/);
-  assert.match(appTs, /data-contact-turnstile/);
-  assert.equal(TURNSTILE_ENABLED, false);
-  assert.match(appTs, /export const TURNSTILE_ENABLED = false/);
-  assert.match(appTs, /if \(!TURNSTILE_ENABLED\) return/);
-  assert.match(appTs, /function loadTurnstileScript\(/);
+  // The result panel has a plain e-mail link: no enquiry form, no verification widget, nothing posted.
   assert.match(appTs, /data-contact-fallback/);
+  for (const app of [appJs, appTs]) {
+    assert.doesNotMatch(app, /turnstile/i);
+    assert.doesNotMatch(app, /lead\/study-request/);
+    assert.doesNotMatch(app, /data-contact-form/);
+  }
   for (const app of [appJs, appTs]) {
     assert.doesNotMatch(app, /function calculate/i);
     assert.doesNotMatch(app, /fk = K/i);
@@ -331,15 +329,23 @@ test("category overview renders a selectable chip for every calculator", async (
   assert.match(appTs, /workspace\.scrollIntoView\?\./);
 });
 
-test("Turnstile stays disabled while the direct email fallback remains available", async () => {
-  assert.equal(TURNSTILE_ENABLED, false);
+test("the result panel offers a plain e-mail link and posts no enquiry", async () => {
   const appTs = await readFile(new URL("../app.ts", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(appTs, /if \(!TURNSTILE_ENABLED\) return/);
-  assert.match(appTs, /TURNSTILE_ENABLED \? `<div data-contact-turnstile><\/div>` : ""/);
-  assert.match(appTs, /function loadTurnstileScript\(/);
+  // The link is built from the tool and the result summary. No form field, no submit handler, no fetch for it.
   assert.match(appTs, /mailto:info@easuys\.be\?subject/);
+  assert.match(appTs, /buildDirectMailto\(state\.toolId, state\.lang, NO_CONTACT_DETAILS, response\)/);
+  assert.doesNotMatch(appTs, /handleContactSubmit|data-contact-email|data-contact-message|data-contact-consent/);
+  assert.doesNotMatch(appTs, /localStorage\.setItem\([^)]*contact/i);
   assert.match(html, /href="mailto:info@easuys\.be" data-cross-link="contact"/);
+  const mailto = decodeURIComponent(buildDirectMailto(
+    "ec1_roof_loads",
+    "en",
+    { projectName: "", email: "", message: "", consent: false },
+    null,
+  ));
+  assert.match(mailto, /^mailto:info@easuys\.be\?subject=EA Suys Structural Tools - /);
+  assert.match(mailto, /Result summary:/);
 });
 
 test("tool context exposes route and bounded-scope guidance", () => {

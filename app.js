@@ -4843,10 +4843,6 @@ export const TOOL_CATALOG = {
         },
     },
 };
-const CONTACT_ENDPOINT = "/lead/study-request";
-const TURNSTILE_SITE_KEY = "0x4AAAAAADYeVJCZgqihubKs";
-const TURNSTILE_SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-export const TURNSTILE_ENABLED = false;
 export const TOOL_GROUP_ORDER = ["beam", "ec1", "ec2", "ec3", "ec5", "ec6", "composite"];
 const TOOL_GROUP_TEXT = {
     beam: {
@@ -5331,17 +5327,9 @@ const TEXT = {
         route: "Route",
         contactTitle: "Projectspecifieke controle nodig?",
         contactIntro: "Gebruik dit resultaat als vertrekpunt en open een voorgemailde projectvraag voor een beoordeelde studie of gerichte engineeringvraag.",
-        contactProject: "Projectnaam",
-        contactEmail: "E-mail",
-        contactMessage: "Vraag of context",
-        contactConsent: "Ik mag gecontacteerd worden over deze aanvraag.",
         contactSummary: "Samenvatting resultaat",
-        contactSubmit: "Vraag voorbereiden",
-        contactFallback: "Open e-mail direct",
-        contactStatusIdle: "De aanvraag opent een e-mailconcept met tool- en resultatensamenvatting.",
-        contactStatusSubmitted: "E-mailconcept wordt geopend.",
-        contactStatusVerification: "Menselijke verificatie wordt geladen indien beschikbaar.",
-        contactVerificationUnavailable: "Menselijke verificatie niet beschikbaar; e-mailfallback blijft bruikbaar.",
+        contactFallback: "Open een e-mail met dit resultaat",
+        contactStatusIdle: "De link opent een e-mailconcept in uw eigen mailprogramma, met de tool en de samenvatting van het resultaat. De pagina verstuurt zelf niets.",
         noSearchResults: "Geen calculators gevonden voor deze zoekterm.",
         visuals: "Visuele output",
         calculate: "Bereken",
@@ -5381,17 +5369,9 @@ const TEXT = {
         route: "Route",
         contactTitle: "Need a project-specific review?",
         contactIntro: "Use this result as a starting point and open a prefilled project enquiry for a reviewed study or targeted engineering question.",
-        contactProject: "Project name",
-        contactEmail: "Email",
-        contactMessage: "Question or context",
-        contactConsent: "EA Suys may contact me about this enquiry.",
         contactSummary: "Result summary",
-        contactSubmit: "Prepare enquiry",
-        contactFallback: "Open email directly",
-        contactStatusIdle: "This opens an email draft with the tool and result summary.",
-        contactStatusSubmitted: "Opening email draft.",
-        contactStatusVerification: "Human verification is loading when available.",
-        contactVerificationUnavailable: "Human verification is unavailable; the email fallback still works.",
+        contactFallback: "Open an email with this result",
+        contactStatusIdle: "The link opens an email draft in your own mail program, with the tool and the result summary. The page itself sends nothing.",
         noSearchResults: "No calculators match this search.",
         visuals: "Visual output",
         calculate: "Calculate",
@@ -5431,17 +5411,9 @@ const TEXT = {
         route: "Route",
         contactTitle: "Besoin d'une revue spécifique au projet ?",
         contactIntro: "Utilisez ce résultat comme point de départ et ouvrez une demande de projet préremplie pour une étude revue ou une question d'ingénierie ciblée.",
-        contactProject: "Nom du projet",
-        contactEmail: "E-mail",
-        contactMessage: "Question ou contexte",
-        contactConsent: "EA Suys peut me contacter au sujet de cette demande.",
         contactSummary: "Synthèse du résultat",
-        contactSubmit: "Préparer la demande",
-        contactFallback: "Ouvrir l'e-mail directement",
-        contactStatusIdle: "Cela ouvre un brouillon d'e-mail avec le calculateur et la synthèse du résultat.",
-        contactStatusSubmitted: "Ouverture du brouillon d'e-mail.",
-        contactStatusVerification: "La vérification humaine se charge si elle est disponible.",
-        contactVerificationUnavailable: "Vérification humaine indisponible ; la solution par e-mail reste disponible.",
+        contactFallback: "Ouvrir un e-mail avec ce résultat",
+        contactStatusIdle: "Le lien ouvre un brouillon d'e-mail dans votre propre messagerie, avec le calculateur et la synthèse du résultat. La page n'envoie rien elle-même.",
         noSearchResults: "Aucun calculateur ne correspond a cette recherche.",
         visuals: "Sortie visuelle",
         calculate: "Calculer",
@@ -6934,8 +6906,6 @@ const REPORT_SECTION_FIELDS = {
     ],
 };
 const STORAGE_KEY = "ea-suys-structural-tools-input";
-const APP_STATE_STORAGE_KEY = "ea-suys-structural-tools-contact";
-let turnstileScriptPromise = null;
 let schemaMetadataPromise = null;
 let schemaMetadataCache = null;
 function toolGroupId(toolId) {
@@ -7148,30 +7118,9 @@ function readStoredToolSelection() {
         return "";
     }
 }
-function readStoredContactState() {
-    try {
-        const value = JSON.parse(localStorage.getItem(APP_STATE_STORAGE_KEY) || "null");
-        if (!value || typeof value !== "object")
-            throw new Error("missing");
-        return {
-            projectName: typeof value.projectName === "string" ? value.projectName : "",
-            email: typeof value.email === "string" ? value.email : "",
-            message: typeof value.message === "string" ? value.message : "",
-            consent: value.consent === true,
-        };
-    }
-    catch {
-        return {
-            projectName: "",
-            email: "",
-            message: "",
-            consent: false,
-        };
-    }
-}
-function persistContactState(state) {
-    localStorage.setItem(APP_STATE_STORAGE_KEY, JSON.stringify(state));
-}
+// The page has no enquiry form. The e-mail link is built without contact details: the visitor writes them
+// in the mail program.
+const NO_CONTACT_DETAILS = { projectName: "", email: "", message: "", consent: false };
 function buildContactSummaryLines(response, lang) {
     return buildResultSummaryItems(response, lang)
         .slice(0, 6)
@@ -7282,33 +7231,6 @@ function hasCalculationResult(response) {
         && typeof response.calculator_id === "string"
         && response.result
         && typeof response.result === "object");
-}
-function loadTurnstileScript(documentRef = globalThis.document) {
-    if (globalThis.turnstile) {
-        return Promise.resolve(globalThis.turnstile);
-    }
-    if (turnstileScriptPromise)
-        return turnstileScriptPromise;
-    turnstileScriptPromise = new Promise((resolve, reject) => {
-        if (!documentRef) {
-            reject(new Error("No document"));
-            return;
-        }
-        const existing = documentRef.querySelector(`script[src="${TURNSTILE_SCRIPT_URL}"]`);
-        if (existing) {
-            existing.addEventListener("load", () => resolve(globalThis.turnstile), { once: true });
-            existing.addEventListener("error", () => reject(new Error("Turnstile failed to load")), { once: true });
-            return;
-        }
-        const script = documentRef.createElement("script");
-        script.src = TURNSTILE_SCRIPT_URL;
-        script.async = true;
-        script.defer = true;
-        script.addEventListener("load", () => resolve(globalThis.turnstile), { once: true });
-        script.addEventListener("error", () => reject(new Error("Turnstile failed to load")), { once: true });
-        documentRef.head.appendChild(script);
-    });
-    return turnstileScriptPromise;
 }
 export function buildVisualizationHtml(response, lang) {
     if (!response?.calculator_id || !response?.result)
@@ -8300,13 +8222,10 @@ export function initApp(documentRef = globalThis.document) {
     if (!documentRef)
         return;
     const urlState = readUrlState();
-    const storedContactState = readStoredContactState();
     const state = {
         lang: (urlState.lang && urlState.lang in TEXT ? urlState.lang : "en"),
         toolId: resolveInitialToolId(urlState.toolId, urlState.hashToolId, readStoredToolSelection()),
         query: urlState.query || "",
-        contact: storedContactState,
-        turnstileToken: "",
     };
     const overview = documentRef.querySelector("[data-tool-overview]");
     const tabs = documentRef.querySelector("[data-tool-tabs]");
@@ -8367,132 +8286,19 @@ export function initApp(documentRef = globalThis.document) {
         visual.hidden = false;
         visual.innerHTML = html;
     }
-    async function handleContactSubmit(event) {
-        event.preventDefault();
-        const status = contact.querySelector("[data-contact-status]");
-        const fallbackLink = contact.querySelector("[data-contact-fallback]");
-        if (status)
-            status.textContent = TEXT[state.lang].contactStatusIdle;
-        const payload = {
-            email: contact.querySelector("[data-contact-email]")?.value?.trim() || "",
-            project_name: contact.querySelector("[data-contact-project]")?.value?.trim() || "",
-            message: contact.querySelector("[data-contact-message]")?.value?.trim() || "",
-            lead_tracking_consent: contact.querySelector("[data-contact-consent]")?.checked || false,
-            source_tool: state.toolId,
-            tool_label: activeText(state.toolId, state.lang),
-            locale: state.lang,
-            source_url: globalThis.location?.href || "",
-            result_summary: buildContactSummaryLines(lastResponse, state.lang),
-            turnstile_token: state.turnstileToken,
-        };
-        state.contact = {
-            projectName: payload.project_name,
-            email: payload.email,
-            message: payload.message,
-            consent: payload.lead_tracking_consent,
-        };
-        persistContactState(state.contact);
-        const directMailto = buildDirectMailto(state.toolId, state.lang, state.contact, lastResponse);
-        if (fallbackLink)
-            fallbackLink.href = directMailto;
-        try {
-            const response = await fetch(`${API_BASE_URL}${CONTACT_ENDPOINT}`, {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify(payload),
-            });
-            const result = await response.json();
-            if (!response.ok) {
-                throw new Error(result.error || "Unable to prepare the enquiry.");
-            }
-            if (status)
-                status.textContent = TEXT[state.lang].contactStatusSubmitted;
-            globalThis.location.href = result.mailto || directMailto;
-        }
-        catch (error) {
-            if (status)
-                status.textContent = String(error instanceof Error ? error.message : error);
-        }
-    }
-    function activateTurnstile() {
-        if (!TURNSTILE_ENABLED)
-            return;
-        const target = contact.querySelector("[data-contact-turnstile]");
-        const status = contact.querySelector("[data-contact-status]");
-        if (!target || !status || target.dataset.loaded === "true")
-            return;
-        status.textContent = TEXT[state.lang].contactStatusVerification;
-        loadTurnstileScript(documentRef)
-            .then((turnstile) => {
-            if (!turnstile || target.dataset.loaded === "true")
-                return;
-            target.dataset.loaded = "true";
-            turnstile.render(target, {
-                sitekey: TURNSTILE_SITE_KEY,
-                callback: (token) => {
-                    state.turnstileToken = token;
-                    status.textContent = TEXT[state.lang].contactStatusIdle;
-                },
-                "expired-callback": () => {
-                    state.turnstileToken = "";
-                    status.textContent = TEXT[state.lang].contactStatusVerification;
-                },
-                "error-callback": () => {
-                    state.turnstileToken = "";
-                    status.textContent = TEXT[state.lang].contactVerificationUnavailable;
-                },
-            });
-        })
-            .catch(() => {
-            status.textContent = TEXT[state.lang].contactVerificationUnavailable;
-        });
-    }
     function renderContactPanel(response) {
-        const fallbackMailto = buildDirectMailto(state.toolId, state.lang, state.contact, response);
+        // A plain e-mail link. The page posts nothing but calculation inputs: the visitor's own mail program opens
+        // with the tool and the result summary filled in.
+        const mailto = buildDirectMailto(state.toolId, state.lang, NO_CONTACT_DETAILS, response);
         contact.innerHTML = [
             `<h3>${escapeHtml(TEXT[state.lang].contactTitle)}</h3>`,
             `<p>${escapeHtml(TEXT[state.lang].contactIntro)}</p>`,
             buildResultContactSummaryHtml(response, state.lang),
-            `<form class="result-contact-form" data-contact-form>`,
-            `<div class="result-contact-grid">`,
-            `<label class="result-contact-field"><span>${escapeHtml(TEXT[state.lang].contactProject)}</span><input data-contact-project type="text" value="${escapeHtml(state.contact.projectName)}"></label>`,
-            `<label class="result-contact-field"><span>${escapeHtml(TEXT[state.lang].contactEmail)}</span><input data-contact-email type="email" value="${escapeHtml(state.contact.email)}"></label>`,
-            `<label class="result-contact-field result-contact-field--full"><span>${escapeHtml(TEXT[state.lang].contactMessage)}</span><textarea data-contact-message>${escapeHtml(state.contact.message)}</textarea></label>`,
-            `</div>`,
-            `<label class="result-contact-consent"><input data-contact-consent type="checkbox" ${state.contact.consent ? "checked" : ""}><span>${escapeHtml(TEXT[state.lang].contactConsent)}</span></label>`,
-            TURNSTILE_ENABLED ? `<div data-contact-turnstile></div>` : "",
             `<div class="result-contact-actions">`,
-            `<button type="submit" class="primary" data-contact-submit>${escapeHtml(TEXT[state.lang].contactSubmit)}</button>`,
-            `<a data-contact-fallback href="${escapeHtml(fallbackMailto)}">${escapeHtml(TEXT[state.lang].contactFallback)}</a>`,
+            `<a data-contact-fallback href="${escapeHtml(mailto)}">${escapeHtml(TEXT[state.lang].contactFallback)}</a>`,
             `</div>`,
             `<div class="result-contact-status" data-contact-status>${escapeHtml(TEXT[state.lang].contactStatusIdle)}</div>`,
-            `</form>`,
         ].join("");
-        const formEl = contact.querySelector("[data-contact-form]");
-        formEl?.addEventListener("submit", (event) => {
-            void handleContactSubmit(event);
-        });
-        contact.querySelectorAll("[data-contact-project], [data-contact-email], [data-contact-message], [data-contact-consent]").forEach((field) => {
-            field.addEventListener("input", () => {
-                state.contact = {
-                    projectName: contact.querySelector("[data-contact-project]")?.value || "",
-                    email: contact.querySelector("[data-contact-email]")?.value || "",
-                    message: contact.querySelector("[data-contact-message]")?.value || "",
-                    consent: contact.querySelector("[data-contact-consent]")?.checked || false,
-                };
-                persistContactState(state.contact);
-            });
-            field.addEventListener("change", () => {
-                state.contact = {
-                    projectName: contact.querySelector("[data-contact-project]")?.value || "",
-                    email: contact.querySelector("[data-contact-email]")?.value || "",
-                    message: contact.querySelector("[data-contact-message]")?.value || "",
-                    consent: contact.querySelector("[data-contact-consent]")?.checked || false,
-                };
-                persistContactState(state.contact);
-            });
-        });
-        activateTurnstile();
     }
     function render() {
         const text = TEXT[state.lang];
