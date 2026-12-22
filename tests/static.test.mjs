@@ -36,7 +36,9 @@ import {
   buildVisualizationHtml,
   formatSchemaDefault,
   formatJson,
+  hasEnShearNames,
   resolveInitialToolId,
+  shearNamesRefusalText,
 } from "../app.js";
 
 const STRUCTURAL_APP_CSS_MARKER =
@@ -946,8 +948,8 @@ test("ec3 steel section check form metadata builds the API payload", () => {
     "loads.n_ed_kn": "80",
     "loads.my_ed_knm": "80",
     "loads.mz_ed_knm": "8",
-    "loads.vy_ed_kn": "100",
-    "loads.vz_ed_kn": "50",
+    "loads.vz_ed_kn": "100",
+    "loads.vy_ed_kn": "50",
     "loads.m_sls_knm": "60",
     "loads.span_m": "5",
     gamma_m0: "1",
@@ -976,14 +978,77 @@ test("ec3 steel section check form metadata builds the API payload", () => {
       n_ed_kn: 80,
       my_ed_knm: 80,
       mz_ed_knm: 8,
-      vy_ed_kn: 100,
-      vz_ed_kn: 50,
+      vz_ed_kn: 100,
+      vy_ed_kn: 50,
+      shear_convention: "en1993",
       m_sls_knm: 60,
       span_m: 5,
     },
     gamma_m0: 1,
     deflection_limit_ratio: 250,
   });
+});
+
+test("ec3 steel section check: EN 1993-1-1 shear names, section type and the guards of 22/12/2026", () => {
+  const tool = TOOL_CATALOG.ec3_steel_section_check;
+  // the sample keeps the vertical shear the larger one, under its EN name, and confirms the names
+  assert.equal(tool.sample.loads.vz_ed_kn, 100);
+  assert.equal(tool.sample.loads.vy_ed_kn, 50);
+  assert.equal(tool.sample.loads.shear_convention, "en1993");
+  assert.equal(TOOL_CATALOG.ec3_profile_optimizer.sample.loads.vz_ed_kn, 100);
+  assert.equal(TOOL_CATALOG.ec3_profile_optimizer.sample.loads.shear_convention, "en1993");
+  const names = tool.form.fields.map((field) => field.name);
+  assert.ok(names.indexOf("loads.vz_ed_kn") < names.indexOf("loads.vy_ed_kn"));
+  // section type: "auto" leaves the field out, a chosen type is sent
+  const family = tool.form.fields.find((field) => field.name === "section_family");
+  assert.deepEqual(family.options, ["auto", "I_H", "channel"]);
+  assert.equal("section_family" in buildPayloadFromFormValues("ec3_steel_section_check", {}), false);
+  assert.equal("section_family" in buildPayloadFromFormValues("ec3_steel_section_check", { section_family: "auto" }), false);
+  assert.equal(buildPayloadFromFormValues("ec3_steel_section_check", { section_family: "channel" }).section_family, "channel");
+  // help texts in every language, no semicolons
+  for (const name of ["section_family", "loads.vz_ed_kn", "loads.vy_ed_kn"]) {
+    const field = tool.form.fields.find((item) => item.name === name);
+    for (const lang of ["nl", "en", "fr"]) {
+      const help = buildFriendlyFieldHelp("ec3_steel_section_check", tool, field, lang, {});
+      assert.ok(help.length > 20, `${name} ${lang}`);
+      assert.ok(!help.includes(";"), `${name} ${lang}`);
+    }
+  }
+  // an answer of an API with the old names is not shown, one with the new names is
+  assert.equal(hasEnShearNames("ec3_steel_section_check", { result: { resistances: { v_y_rd_kn: 392 } } }), false);
+  assert.equal(hasEnShearNames("ec3_steel_section_check", { result: { section_family: "I_H" } }), true);
+  assert.equal(hasEnShearNames("ec3_profile_optimizer", { result: { evaluated_profiles: [{ profile_name: "IPE 240" }] } }), false);
+  assert.equal(hasEnShearNames("ec3_profile_optimizer", { result: { evaluated_profiles: [{ section_family: "channel" }] } }), true);
+  assert.equal(hasEnShearNames("ec3_fillet_weld", { result: {} }), true);
+  // the refusal of an input saved before the change gets the page's own text in every language
+  const error = "loads.shear_convention is required when vy_ed_kn or vz_ed_kn is not zero. Since 22/12/2026 ...";
+  for (const lang of ["nl", "en", "fr"]) {
+    const text = shearNamesRefusalText("ec3_steel_section_check", error, lang);
+    assert.match(text, /22\/12\/2026/);
+    assert.match(text, /Vz,Ed/);
+    assert.ok(!text.includes(";"), lang);
+  }
+  assert.equal(shearNamesRefusalText("ec3_steel_section_check", "Unsupported steel_grade", "nl"), "");
+  assert.equal(shearNamesRefusalText("ec3_fillet_weld", error, "nl"), "");
+});
+
+test("ec3 steel section check result shows V_z,Rd of the web and draws a channel", () => {
+  const response = {
+    calculator_id: "ec3_steel_section_check",
+    input: { section: { h_mm: 200, b_mm: 75, tw_mm: 8.5, tf_mm: 11.5 } },
+    result: {
+      overall_status: "PASS", section_class: 1, critical_check: "Major-axis shear", utilization_percent: 85.5,
+      section_family: "channel", max_utilization: 0.855,
+      resistances: { m_y_rd_knm: 53.58, vz_rd_kn: 234.043, vy_rd_kn: 234.043 }, warning_codes: [],
+    },
+  };
+  const items = buildResultSummaryItems(response, "nl");
+  assert.ok(items.some((item) => item.label === "Vz,Rd" && /234/.test(item.value)), JSON.stringify(items));
+  assert.ok(!items.some((item) => item.label === "Vy,Rd"));
+  const html = buildVisualizationHtml(response, "en");
+  assert.match(html, /Steel channel section/);
+  assert.doesNotMatch(buildVisualizationHtml({ ...response, result: { ...response.result, section_family: "I_H" } }, "en"),
+    /Steel channel section/);
 });
 
 test("ec3 profile optimizer form metadata builds candidate array payload", () => {
@@ -2467,7 +2532,7 @@ test("ec3 result summaries format returned API fields only", () => {
       utilization_percent: 95.6,
       resistances: {
         m_y_rd_knm: 130.143,
-        v_y_rd_kn: 801.391041,
+        vz_rd_kn: 392.038038,
       },
       warning_codes: [],
     },
@@ -2479,7 +2544,7 @@ test("ec3 result summaries format returned API fields only", () => {
     { label: "Critical", value: "Deflection" },
     { label: "Utilization", value: "95.6 %" },
     { label: "My,Rd", value: "130.1 kNm" },
-    { label: "Vy,Rd", value: "801.4 kN" },
+    { label: "Vz,Rd", value: "392 kN" },
     { label: "Warnings", value: "None" },
   ]);
 
@@ -2923,8 +2988,8 @@ test("ec3 steel report model exposes calculator-specific detail sections", () =>
         n_rd_kn: 1388.05,
         m_y_rd_knm: 130.143,
         m_z_rd_knm: 26.2345,
-        v_y_rd_kn: 801.391041,
-        v_z_rd_kn: 482.064381,
+        vz_rd_kn: 392.038038,
+        vy_rd_kn: 482.064381,
       },
       deflection_check: {
         deflection_mm: 19.117359,
