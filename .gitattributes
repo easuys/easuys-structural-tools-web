@@ -1,0 +1,4 @@
+# Keep LF in the working copy on Windows too (core.autocrlf): tests/static.test.mjs hashes the copied base CSS of
+# styles.css, which failed in a checkout with CRLF line endings (22/12/2026).
+*.css text eol=lf
+*.html text eol=lf
