@@ -7537,6 +7537,11 @@ function buildEc2VisualizationCard(response, lang) {
     ]);
     return `<article class="visual-card">${svg}${strainSvg}${metrics}</article>`;
 }
+// The LTB result names the section type the API used (auto resolved from the profile name).
+// A rolled channel (UPN, UPE) is drawn as a C, every other section as an I.
+export function ltbSectionShape(response) {
+    return response?.result?.section_type === "channel" ? "channel" : "i_section";
+}
 function buildEc3VisualizationCard(response, lang) {
     const toolId = response.calculator_id;
     if (toolId === "ec3_bolt_group_torsion") {
@@ -7585,7 +7590,8 @@ function buildEc3VisualizationCard(response, lang) {
         return `<article class="visual-card">${svg}${metrics}</article>`;
     }
     if (toolId === "ec3_lateral_torsional_buckling") {
-        const svg = buildISectionSvg(response.input?.section || {});
+        const section = response.input?.section || {};
+        const svg = ltbSectionShape(response) === "channel" ? buildChannelSectionSvg(section) : buildISectionSvg(section);
         const metrics = buildMetricBars([
             { label: "Utilization", value: utilizationPercent(response.result.utilization_ratio), display: formatVisualizationRatio(response.result.utilization_ratio) },
             { label: "Chi LT", value: utilizationPercent(response.result.chi_lt_modified ?? response.result.chi_lt), display: response.result.chi_lt_modified !== undefined ? formatSummaryNumber(response.result.chi_lt_modified) : formatSummaryNumber(response.result.chi_lt) },
