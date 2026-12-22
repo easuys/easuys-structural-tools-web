@@ -5386,9 +5386,9 @@ const FRIENDLY_FIELD_HELP_OVERRIDES = {
             fr: "auto: un nom UPN, UPE, UAP, PFC ou U donne un profil U lamine, sinon un profil I lamine. Profil U: EN 1993-1-1 6.3.2.2 avec le tableau 6.4 courbe d, centre de cisaillement a mi-hauteur.",
         },
         psi: {
-            en: "Only with linear: end moment ratio M2/M1 from -1 to 1 (1 = uniform moment, -1 = double curvature). C1 from NCCI SN003b Table 3.1.",
-            nl: "Alleen bij linear: verhouding van de eindmomenten M2/M1 van -1 tot 1 (1 = constant moment, -1 = dubbele kromming). C1 volgens NCCI SN003b tabel 3.1.",
-            fr: "Seulement avec linear: rapport des moments d'extremite M2/M1 de -1 a 1 (1 = moment constant, -1 = double courbure). C1 selon NCCI SN003b tableau 3.1.",
+            en: "Only with linear: end moment ratio M2/M1 from -1 to 1 (1 = uniform moment, -1 = double curvature). C1 from NBN EN 1993-1-1 ANB Table D.1 with note b (divided by 1.05 when K_wt <= 1).",
+            nl: "Alleen bij linear: verhouding van de eindmomenten M2/M1 van -1 tot 1 (1 = constant moment, -1 = dubbele kromming). C1 volgens NBN EN 1993-1-1 ANB tabel D.1 met opmerking b (gedeeld door 1,05 als K_wt <= 1).",
+            fr: "Seulement avec linear: rapport des moments d'extremite M2/M1 de -1 a 1 (1 = moment constant, -1 = double courbure). C1 selon NBN EN 1993-1-1 ANB tableau D.1 avec la remarque b (divise par 1,05 si K_wt <= 1).",
         },
     },
     ec3_steel_section_check: {
@@ -6267,6 +6267,7 @@ const REPORT_SECTION_FIELDS = {
                 { path: ["result", "unbraced_length_m"], label: { nl: "Ongebrande lengte", en: "Unbraced length", fr: "Longueur non contreventee" }, unit: "m" },
                 { path: ["result", "loading_type"], label: { nl: "Belastingstype", en: "Loading type", fr: "Type de chargement" } },
                 { path: ["result", "psi"], label: { nl: "Momentverhouding psi", en: "End moment ratio psi", fr: "Rapport des moments psi" } },
+                { path: ["result", "kappa_wt"], label: { nl: "K_wt (ANB D.1 opm. b)", en: "K_wt (ANB D.1 note b)", fr: "K_wt (ANB D.1 rem. b)" } },
                 { path: ["result", "load_position"], label: { nl: "Belastingspositie", en: "Load position", fr: "Position de charge" } },
             ],
         },
