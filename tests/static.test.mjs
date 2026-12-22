@@ -23,6 +23,7 @@ import {
   buildDirectMailto,
   buildFilteredToolGroups,
   buildPayloadFromFormValues,
+  friendlyFieldValue,
   buildResultContactSummaryHtml,
   buildResultDisplayState,
   buildReportFilename,
@@ -3680,3 +3681,30 @@ test("EC3 LTB form: psi goes with linear only, section_type auto is left out (AP
   assert.equal(channel.section.section_type, "channel");
   assert.equal(channel.section.h_mm, 240);
 });
+
+test("friendly form fields start from the sample, also with a dotted name (section.h_mm)", () => {
+  const tool = TOOL_CATALOG.ec3_lateral_torsional_buckling;
+  const value = (name) => friendlyFieldValue(tool, tool.form.fields.find((f) => f.name === name));
+  assert.equal(value("section.h_mm"), 240);
+  assert.equal(value("section.iw_mm6"), 37390000000);
+  assert.equal(value("steel_grade"), "S355");
+  // every field of every form with a sample value finds it: the request built from the shown values is the sample
+  for (const [toolId, t] of Object.entries(TOOL_CATALOG)) {
+    if (!t.form) continue;
+    const shown = {};
+    for (const field of t.form.fields) {
+      const v = friendlyFieldValue(t, field);
+      if (v !== undefined) shown[field.name] = field.value_type === "boolean" ? v : String(v);
+    }
+    const payload = buildPayloadFromFormValues(toolId, shown);
+    for (const field of t.form.fields) {
+      const path = field.path || field.name.split(".");
+      const before = path.reduce((o, k) => o?.[k], t.sample);
+      const after = path.reduce((o, k) => o?.[k], payload);
+      if (before !== undefined && field.omit_if === undefined && !field.only_with) {
+        assert.deepEqual(after, before, `${toolId} ${field.name}`);
+      }
+    }
+  }
+});
+

@@ -8765,6 +8765,14 @@ function escapeHtml(value) {
         .replaceAll(">", "&gt;")
         .replaceAll('"', "&quot;");
 }
+/**
+ * Starting value of a form field: the sample value at field.path or at the dotted name (section.h_mm). Until
+ * 22/12/2026 a dotted name without path was looked up as one key, so the field showed no value and the first edit
+ * of any other field wrote "" for it into the request.
+ */
+export function friendlyFieldValue(tool, field) {
+    return valueAtPath(tool.sample, field.path || field.name.split("."));
+}
 function renderFriendlyForm(container, toolId, tool, lang, heading) {
     if (!tool.form) {
         container.hidden = true;
@@ -8774,7 +8782,7 @@ function renderFriendlyForm(container, toolId, tool, lang, heading) {
     container.hidden = false;
     container.innerHTML = [
         `<div class="friendly-form-heading">${escapeHtml(heading)}</div>`,
-        `<div class="friendly-fields">${tool.form.fields.map((field) => renderFriendlyField(toolId, tool, field, valueAtPath(tool.sample, field.path || [field.name]), lang)).join("")}</div>`,
+        `<div class="friendly-fields">${tool.form.fields.map((field) => renderFriendlyField(toolId, tool, field, friendlyFieldValue(tool, field), lang)).join("")}</div>`,
     ].join("");
 }
 function renderFriendlyField(toolId, tool, field, value, lang) {
