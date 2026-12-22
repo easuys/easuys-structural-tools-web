@@ -1805,6 +1805,9 @@ export const TOOL_CATALOG = {
                 vz_ed_kn: 100,
                 vy_ed_kn: 50,
                 shear_convention: "en1993",
+                t_t_ed_knm: 0,
+                t_w_ed_knm: 0,
+                b_ed_knm2: 0,
                 m_sls_knm: 60,
                 span_m: 5,
             },
@@ -1977,6 +1980,9 @@ export const TOOL_CATALOG = {
                     label: { nl: "Vy,Ed", en: "Vy,Ed", fr: "Vy,Ed" },
                     unit: "kN",
                 },
+                { name: "loads.t_t_ed_knm", value_type: "number", control: "number", step: "0.01", label: { nl: "Tt,Ed", en: "Tt,Ed", fr: "Tt,Ed" }, unit: "kNm" },
+                { name: "loads.t_w_ed_knm", value_type: "number", control: "number", step: "0.01", label: { nl: "Tw,Ed", en: "Tw,Ed", fr: "Tw,Ed" }, unit: "kNm" },
+                { name: "loads.b_ed_knm2", value_type: "number", control: "number", step: "0.01", label: { nl: "B,Ed", en: "B,Ed", fr: "B,Ed" }, unit: "kNm2" },
                 {
                     name: "loads.m_sls_knm",
                     value_type: "number",
@@ -2049,6 +2055,66 @@ export const TOOL_CATALOG = {
                 { name: "loading_type", value_type: "string", control: "select", label: { nl: "Belasting", en: "Loading", fr: "Chargement" }, options: ["uniform", "point_load", "end_moments", "linear"] },
                 { name: "load_position", value_type: "string", control: "select", label: { nl: "Aangrijpingspunt", en: "Load position", fr: "Position charge" }, options: ["top_flange", "shear_center", "bottom_flange"] },
                 { name: "destabilizing", value_type: "boolean", control: "checkbox", label: { nl: "Destabiliserend", en: "Destabilizing", fr: "Destabilisant" } },
+            ],
+        },
+    },
+    ec3_channel_beam_torsion: {
+        endpoint: "/calculate/ec3/channel-beam-torsion",
+        title: {
+            nl: "EC3 U-profiel met excentrische last (torsie)",
+            en: "EC3 channel beam with an eccentric load (torsion)",
+            fr: "EC3 poutre en U avec charge excentree (torsion)",
+        },
+        sample: {
+            profile_name: "UPN 200",
+            steel_grade: "S235",
+            gamma_m0: 1,
+            section: {
+                h_mm: 200,
+                b_mm: 75,
+                tw_mm: 8.5,
+                tf_mm: 11.5,
+                r_mm: 11.5,
+                area_mm2: 3220,
+                iy_mm4: 19100000,
+                iz_mm4: 1480000,
+                wy_el_mm3: 191000,
+                wz_el_mm3: 27000,
+                wy_pl_mm3: 228000,
+                wz_pl_mm3: 51800,
+            },
+            span_m: 4,
+            load_case: "udl",
+            q_ed_kn_per_m: 10,
+            load_line_mm: 37.5,
+            lateral_restraint: "continuous",
+            q_sls_kn_per_m: 7,
+            deflection_limit_ratio: 250,
+        },
+        form: {
+            fields: [
+                { name: "profile_name", value_type: "string", control: "text", label: { nl: "Profiel (UPN/UPE)", en: "Profile (UPN/UPE)", fr: "Profil (UPN/UPE)" } },
+                { name: "steel_grade", value_type: "string", control: "select", label: { nl: "Staalkwaliteit", en: "Steel grade", fr: "Nuance acier" }, options: ["S235", "S275", "S355", "S420", "S450", "S460"] },
+                { name: "section.h_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Hoogte h", en: "Height h", fr: "Hauteur h" }, unit: "mm" },
+                { name: "section.b_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Breedte b", en: "Width b", fr: "Largeur b" }, unit: "mm" },
+                { name: "section.tw_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Lijfdikte tw", en: "Web thickness tw", fr: "Epaisseur ame tw" }, unit: "mm" },
+                { name: "section.tf_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Flensdikte tf", en: "Flange thickness tf", fr: "Epaisseur semelle tf" }, unit: "mm" },
+                { name: "section.r_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Afrondingsstraal r", en: "Root radius r", fr: "Rayon r" }, unit: "mm" },
+                { name: "section.area_mm2", value_type: "number", control: "number", step: "1", label: { nl: "Oppervlakte A", en: "Area A", fr: "Aire A" }, unit: "mm2" },
+                { name: "section.iy_mm4", value_type: "number", control: "number", step: "1", label: { nl: "Iy", en: "Iy", fr: "Iy" }, unit: "mm4" },
+                { name: "section.iz_mm4", value_type: "number", control: "number", step: "1", label: { nl: "Iz", en: "Iz", fr: "Iz" }, unit: "mm4" },
+                { name: "section.wy_el_mm3", value_type: "number", control: "number", step: "1", label: { nl: "Wel,y", en: "Wel,y", fr: "Wel,y" }, unit: "mm3" },
+                { name: "section.wz_el_mm3", value_type: "number", control: "number", step: "1", label: { nl: "Wel,z", en: "Wel,z", fr: "Wel,z" }, unit: "mm3" },
+                { name: "section.wy_pl_mm3", value_type: "number", control: "number", step: "1", label: { nl: "Wpl,y", en: "Wpl,y", fr: "Wpl,y" }, unit: "mm3" },
+                { name: "section.wz_pl_mm3", value_type: "number", control: "number", step: "1", label: { nl: "Wpl,z", en: "Wpl,z", fr: "Wpl,z" }, unit: "mm3" },
+                { name: "span_m", value_type: "number", control: "number", step: "0.1", label: { nl: "Overspanning", en: "Span", fr: "Portee" }, unit: "m" },
+                { name: "load_case", value_type: "string", control: "select", label: { nl: "Belasting", en: "Load case", fr: "Cas de charge" }, options: ["udl", "midspan_point"] },
+                { name: "q_ed_kn_per_m", value_type: "number", control: "number", step: "0.1", label: { nl: "qEd (verdeeld)", en: "qEd (UDL)", fr: "qEd (repartie)" }, unit: "kN/m", omit_if: "" },
+                { name: "f_ed_kn", value_type: "number", control: "number", step: "0.1", label: { nl: "FEd (puntlast midden)", en: "FEd (midspan point load)", fr: "FEd (charge ponctuelle)" }, unit: "kN", omit_if: "" },
+                { name: "load_line_mm", value_type: "number", control: "number", step: "0.5", label: { nl: "Lastlijn vanaf lijfrug", en: "Load line from web back", fr: "Ligne de charge depuis le dos de l'ame" }, unit: "mm" },
+                { name: "lateral_restraint", value_type: "string", control: "select", label: { nl: "Zijdelingse steun", en: "Lateral restraint", fr: "Maintien lateral" }, options: ["continuous", "none"] },
+                { name: "q_sls_kn_per_m", value_type: "number", control: "number", step: "0.1", label: { nl: "qBGT (verdeeld)", en: "qSLS (UDL)", fr: "qELS (repartie)" }, unit: "kN/m", omit_if: "" },
+                { name: "f_sls_kn", value_type: "number", control: "number", step: "0.1", label: { nl: "FBGT (puntlast)", en: "FSLS (point load)", fr: "FELS (charge ponctuelle)" }, unit: "kN", omit_if: "" },
             ],
         },
     },
@@ -5327,6 +5393,38 @@ const FRIENDLY_FIELD_HELP_OVERRIDES = {
             nl: "Dwarskracht evenwijdig aan de flenzen (horizontaal bij een ligger die om y buigt).",
             fr: "Effort tranchant parallele aux semelles (horizontal pour une poutre flechie autour de y).",
         },
+        "loads.t_t_ed_knm": {
+            en: "Saint-Venant torsion. Torsion is checked for UPN/UPE profiles of the torsion table only, with their profile name. 0 = no torsion.",
+            nl: "Saint-Venant-wringing. Torsie wordt alleen getoetst voor UPN/UPE-profielen uit de torsietabel, met hun profielnaam. 0 = geen torsie.",
+            fr: "Torsion de Saint-Venant. La torsion n'est verifiee que pour les profils UPN/UPE de la table de torsion, avec leur nom de profil. 0 = pas de torsion.",
+        },
+        "loads.t_w_ed_knm": {
+            en: "Warping torsion. 0 = none.",
+            nl: "Welvingswringing. 0 = geen.",
+            fr: "Torsion de gauchissement. 0 = aucune.",
+        },
+        "loads.b_ed_knm2": {
+            en: "Bimoment. 0 = none.",
+            nl: "Bimoment. 0 = geen.",
+            fr: "Bimoment. 0 = aucun.",
+        },
+    },
+    ec3_channel_beam_torsion: {
+        profile_name: {
+            en: "UPN designation of the torsion table (UPN 180, 200, 260 and 300 for now). The section values must be those of that profile.",
+            nl: "UPN-aanduiding uit de torsietabel (voorlopig UPN 180, 200, 260 en 300). De doorsnedewaarden moeten die van dat profiel zijn.",
+            fr: "Designation UPN de la table de torsion (pour l'instant UPN 180, 200, 260 et 300). Les valeurs de section doivent etre celles de ce profil.",
+        },
+        load_line_mm: {
+            en: "Where the load acts, measured from the back of the web towards the flange tips (37.5 mm = middle of a UPN 200 flange, negative behind the web). The shear centre lies behind the web.",
+            nl: "Waar de last aangrijpt, gemeten vanaf de rug van het lijf naar de flensuiteinden (37,5 mm = midden van een UPN 200-flens, negatief achter het lijf). Het dwarskrachtcentrum ligt achter het lijf.",
+            fr: "Point d'application de la charge, mesure depuis le dos de l'ame vers les extremites des semelles (37,5 mm = milieu d'une semelle UPN 200, negatif derriere l'ame). Le centre de cisaillement se trouve derriere l'ame.",
+        },
+        lateral_restraint: {
+            en: "continuous: the beam is held against lateral-torsional buckling. none is not covered and the calculation refuses it.",
+            nl: "continuous: de ligger is gesteund tegen kip. none valt buiten deze berekening en wordt geweigerd.",
+            fr: "continuous: la poutre est maintenue contre le deversement. none n'est pas couvert et le calcul le refuse.",
+        },
     },
     ec3_profile_optimizer: {
         "loads.vz_ed_kn": {
@@ -5651,6 +5749,14 @@ const RESULT_SUMMARY_FIELDS = {
         { path: ["result", "utilization_percent"], label: { nl: "Benutting", en: "Utilization", fr: "Utilisation" }, unit: "%" },
         { path: ["result", "lambda_lt"], label: { nl: "Lambda LT", en: "Lambda LT", fr: "Lambda LT" } },
         { path: ["result", "ltb_required"], label: { nl: "Kipcontrole nodig", en: "LTB required", fr: "Deversement requis" } },
+        { path: ["result", "warning_codes"], label: { nl: "Waarschuwingen", en: "Warnings", fr: "Avertissements" }, format: "warnings" },
+    ],
+    ec3_channel_beam_torsion: [
+        { path: ["result", "overall_status"], label: { nl: "Status", en: "Status", fr: "Statut" }, format: "status" },
+        { path: ["result", "critical_check"], label: { nl: "Kritisch", en: "Critical", fr: "Critique" } },
+        { path: ["result", "utilization_percent"], label: { nl: "Benutting", en: "Utilization", fr: "Utilisation" }, unit: "%" },
+        { path: ["result", "eccentricity_from_shear_centre_mm"], label: { nl: "Excentriciteit t.o.v. dwarskrachtcentrum", en: "Eccentricity from shear centre", fr: "Excentricite / centre de cisaillement" }, unit: "mm" },
+        { path: ["result", "twist_uls", "twist_midspan_deg"], label: { nl: "Verdraaiing midden (UGT)", en: "Twist at midspan (ULS)", fr: "Rotation a mi-portee (ELU)" }, unit: "deg" },
         { path: ["result", "warning_codes"], label: { nl: "Waarschuwingen", en: "Warnings", fr: "Avertissements" }, format: "warnings" },
     ],
     ec3_profile_optimizer: [
@@ -6124,6 +6230,17 @@ const REPORT_SECTION_FIELDS = {
                 { path: ["result", "deflection_check", "utilization_ratio"], label: { nl: "Benutting doorbuiging", en: "Deflection utilization", fr: "Utilisation fleche" } },
             ],
         },
+        {
+            heading: { nl: "Torsie", en: "Torsion", fr: "Torsion" },
+            fields: [
+                { path: ["result", "torsion", "utilization_ratio"], label: { nl: "Benutting met torsie", en: "Utilization with torsion", fr: "Utilisation avec torsion" } },
+                { path: ["result", "torsion", "governing_point"], label: { nl: "Maatgevend punt", en: "Governing point", fr: "Point determinant" } },
+                { path: ["result", "torsion", "tau_t_mpa"], label: { nl: "tau t", en: "tau t", fr: "tau t" }, unit: "MPa" },
+                { path: ["result", "torsion", "tau_w_mpa"], label: { nl: "tau w", en: "tau w", fr: "tau w" }, unit: "MPa" },
+                { path: ["result", "torsion", "sigma_w_tip_mpa"], label: { nl: "sigma w tip", en: "sigma w tip", fr: "sigma w extremite" }, unit: "MPa" },
+                { path: ["result", "torsion", "v_pl_t_rd_kn"], label: { nl: "Vpl,T,Rd", en: "Vpl,T,Rd", fr: "Vpl,T,Rd" }, unit: "kN" },
+            ],
+        },
     ],
     ec3_lateral_torsional_buckling: [
         {
@@ -6146,6 +6263,42 @@ const REPORT_SECTION_FIELDS = {
                 { path: ["result", "chi_lt_modified"], label: { nl: "Chi LT aangepast", en: "Modified chi LT", fr: "Chi LT modifie" } },
                 { path: ["result", "mb_rd_knm"], label: { nl: "Mb,Rd", en: "Mb,Rd", fr: "Mb,Rd" }, unit: "kNm" },
                 { path: ["result", "ltb_required"], label: { nl: "Kipcontrole nodig", en: "LTB required", fr: "Deversement requis" }, format: "check" },
+            ],
+        },
+    ],
+    ec3_channel_beam_torsion: [
+        {
+            heading: { nl: "Profiel en belasting", en: "Profile and load", fr: "Profil et charge" },
+            fields: [
+                { path: ["result", "designation"], label: { nl: "Profiel", en: "Profile", fr: "Profil" } },
+                { path: ["result", "steel_grade"], label: { nl: "Staalkwaliteit", en: "Steel grade", fr: "Nuance acier" } },
+                { path: ["result", "span_m"], label: { nl: "Overspanning", en: "Span", fr: "Portee" }, unit: "m" },
+                { path: ["result", "load_case"], label: { nl: "Belasting", en: "Load case", fr: "Cas de charge" } },
+                { path: ["result", "load_line_mm"], label: { nl: "Lastlijn vanaf lijfrug", en: "Load line from web back", fr: "Ligne de charge depuis le dos de l'ame" }, unit: "mm" },
+                { path: ["result", "shear_centre_behind_web_back_mm"], label: { nl: "Dwarskrachtcentrum achter lijfrug", en: "Shear centre behind web back", fr: "Centre de cisaillement derriere l'ame" }, unit: "mm" },
+                { path: ["result", "eccentricity_from_shear_centre_mm"], label: { nl: "Excentriciteit", en: "Eccentricity", fr: "Excentricite" }, unit: "mm" },
+            ],
+        },
+        {
+            heading: { nl: "Torsie", en: "Torsion", fr: "Torsion" },
+            fields: [
+                { path: ["result", "k_l"], label: { nl: "kL", en: "kL", fr: "kL" } },
+                { path: ["result", "actions", "support", "t_t_ed_knm"], label: { nl: "Tt,Ed steunpunt", en: "Tt,Ed support", fr: "Tt,Ed appui" }, unit: "kNm" },
+                { path: ["result", "actions", "support", "t_w_ed_knm"], label: { nl: "Tw,Ed steunpunt", en: "Tw,Ed support", fr: "Tw,Ed appui" }, unit: "kNm" },
+                { path: ["result", "actions", "midspan", "b_ed_knm2"], label: { nl: "B,Ed midden", en: "B,Ed midspan", fr: "B,Ed mi-portee" }, unit: "kNm2" },
+                { path: ["result", "twist_uls", "twist_midspan_deg"], label: { nl: "Verdraaiing midden (UGT)", en: "Twist at midspan (ULS)", fr: "Rotation a mi-portee (ELU)" }, unit: "deg" },
+                { path: ["result", "twist_sls", "twist_midspan_deg"], label: { nl: "Verdraaiing midden (BGT)", en: "Twist at midspan (SLS)", fr: "Rotation a mi-portee (ELS)" }, unit: "deg" },
+            ],
+        },
+        {
+            heading: { nl: "Controles", en: "Checks", fr: "Verifications" },
+            fields: [
+                { path: ["result", "stresses", "support", "utilization_ratio"], label: { nl: "Benutting steunpunt", en: "Utilization support", fr: "Utilisation appui" } },
+                { path: ["result", "stresses", "support", "governing_point"], label: { nl: "Maatgevend punt steunpunt", en: "Governing point support", fr: "Point determinant appui" } },
+                { path: ["result", "stresses", "midspan", "utilization_ratio"], label: { nl: "Benutting midden", en: "Utilization midspan", fr: "Utilisation mi-portee" } },
+                { path: ["result", "stresses", "midspan", "governing_point"], label: { nl: "Maatgevend punt midden", en: "Governing point midspan", fr: "Point determinant mi-portee" } },
+                { path: ["result", "stresses", "support", "v_pl_t_rd_kn"], label: { nl: "Vpl,T,Rd", en: "Vpl,T,Rd", fr: "Vpl,T,Rd" }, unit: "kN" },
+                { path: ["result", "deflection_check", "deflection_mm"], label: { nl: "Doorbuiging", en: "Deflection", fr: "Fleche" }, unit: "mm" },
             ],
         },
     ],
@@ -7416,6 +7569,13 @@ function buildEc3VisualizationCard(response, lang) {
         const metrics = buildMetricBars([
             { label: "Utilization", value: utilizationPercent(response.result.utilization_ratio), display: formatVisualizationRatio(response.result.utilization_ratio) },
             { label: "Chi LT", value: utilizationPercent(response.result.chi_lt_modified ?? response.result.chi_lt), display: response.result.chi_lt_modified !== undefined ? formatSummaryNumber(response.result.chi_lt_modified) : formatSummaryNumber(response.result.chi_lt) },
+        ]);
+        return `<article class="visual-card">${svg}${metrics}</article>`;
+    }
+    if (toolId === "ec3_channel_beam_torsion") {
+        const svg = buildChannelSectionSvg(response.input?.section || {});
+        const metrics = buildMetricBars([
+            { label: "Utilization", value: utilizationPercent(response.result.max_utilization), display: formatVisualizationRatio(response.result.max_utilization) },
         ]);
         return `<article class="visual-card">${svg}${metrics}</article>`;
     }

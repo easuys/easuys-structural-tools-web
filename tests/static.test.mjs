@@ -187,6 +187,7 @@ test("frontend catalog has all first-wave tools and contains no formulas", async
     "ec3_bolt_group_torsion",
     "ec3_bolted_lap_joint",
     "ec3_bolted_moment_connection",
+    "ec3_channel_beam_torsion",
     "ec3_double_sided_web_connection",
     "ec3_fillet_weld",
     "ec3_lateral_torsional_buckling",
@@ -981,12 +982,57 @@ test("ec3 steel section check form metadata builds the API payload", () => {
       vz_ed_kn: 100,
       vy_ed_kn: 50,
       shear_convention: "en1993",
+      t_t_ed_knm: 0,
+      t_w_ed_knm: 0,
+      b_ed_knm2: 0,
       m_sls_knm: 60,
       span_m: 5,
     },
     gamma_m0: 1,
     deflection_limit_ratio: 250,
   });
+});
+
+test("ec3 channel beam torsion: form payload leaves empty optional loads out, summary and drawing", () => {
+  const payload = buildPayloadFromFormValues("ec3_channel_beam_torsion", {
+    profile_name: "UPN 200",
+    load_case: "midspan_point",
+    q_ed_kn_per_m: "",
+    f_ed_kn: "15",
+    load_line_mm: "4.25",
+    q_sls_kn_per_m: "",
+    f_sls_kn: "",
+    lateral_restraint: "continuous",
+  });
+  assert.equal(payload.load_case, "midspan_point");
+  assert.equal(payload.f_ed_kn, 15);
+  assert.equal("q_ed_kn_per_m" in payload, false);
+  assert.equal("q_sls_kn_per_m" in payload, false);
+  assert.equal("f_sls_kn" in payload, false);
+  assert.equal(payload.section.h_mm, 200);
+  const sample = buildPayloadFromFormValues("ec3_channel_beam_torsion", {});
+  assert.equal(sample.q_ed_kn_per_m, 10);
+  assert.equal(sample.lateral_restraint, "continuous");
+  const tool = TOOL_CATALOG.ec3_channel_beam_torsion;
+  for (const name of ["profile_name", "load_line_mm", "lateral_restraint"]) {
+    const field = tool.form.fields.find((item) => item.name === name);
+    for (const lang of ["nl", "en", "fr"]) {
+      const help = buildFriendlyFieldHelp("ec3_channel_beam_torsion", tool, field, lang, {});
+      assert.ok(help.length > 20 && !help.includes(";"), `${name} ${lang}`);
+    }
+  }
+  const response = {
+    calculator_id: "ec3_channel_beam_torsion",
+    input: { section: { h_mm: 200, b_mm: 75, tw_mm: 8.5, tf_mm: 11.5 } },
+    result: {
+      overall_status: "PASS", critical_check: "Elastic check with torsion at the support", utilization_percent: 70.1,
+      max_utilization: 0.701, eccentricity_from_shear_centre_mm: 56.1, twist_uls: { twist_midspan_deg: 6.1 },
+      warning_codes: ["TORSION_ELASTIC_CHECK"],
+    },
+  };
+  const items = buildResultSummaryItems(response, "nl");
+  assert.ok(items.some((item) => /Excentriciteit/.test(item.label) && /56/.test(item.value)), JSON.stringify(items));
+  assert.match(buildVisualizationHtml(response, "en"), /Steel channel section/);
 });
 
 test("ec3 steel section check: EN 1993-1-1 shear names, section type and the guards of 22/12/2026", () => {
