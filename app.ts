@@ -2045,6 +2045,7 @@ export const TOOL_CATALOG = {
       fields: [
         { name: "profile_name", value_type: "string", control: "text", label: { nl: "Profiel", en: "Profile", fr: "Profil" } },
         { name: "steel_grade", value_type: "string", control: "select", label: { nl: "Staalkwaliteit", en: "Steel grade", fr: "Nuance acier" }, options: ["S235", "S275", "S355", "S420", "S450", "S460"] },
+        { name: "section.section_type", value_type: "string", control: "select", label: { nl: "Profieltype", en: "Section type", fr: "Type de profil" }, options: ["auto", "i_section", "channel"], omit_if: "auto" },
         { name: "section.h_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Hoogte h", en: "Height h", fr: "Hauteur h" }, unit: "mm" },
         { name: "section.b_mm", value_type: "number", control: "number", step: "0.1", label: { nl: "Breedte b", en: "Width b", fr: "Largeur b" }, unit: "mm" },
         { name: "section.iz_mm4", value_type: "number", control: "number", step: "1000", label: { nl: "Iz", en: "Iz", fr: "Iz" }, unit: "mm4" },
@@ -2054,6 +2055,7 @@ export const TOOL_CATALOG = {
         { name: "m_ed_knm", value_type: "number", control: "number", step: "1", label: { nl: "My,Ed", en: "My,Ed", fr: "My,Ed" }, unit: "kNm" },
         { name: "unbraced_length_m", value_type: "number", control: "number", step: "0.1", label: { nl: "Kiplengte", en: "Unbraced length", fr: "Longueur non maintenue" }, unit: "m" },
         { name: "loading_type", value_type: "string", control: "select", label: { nl: "Belasting", en: "Loading", fr: "Chargement" }, options: ["uniform", "point_load", "end_moments", "linear"] },
+        { name: "psi", value_type: "number", control: "number", step: "0.05", label: { nl: "Momentverhouding psi", en: "End moment ratio psi", fr: "Rapport des moments psi" }, omit_if: "", only_with: { name: "loading_type", value: "linear" } },
         { name: "load_position", value_type: "string", control: "select", label: { nl: "Aangrijpingspunt", en: "Load position", fr: "Position charge" }, options: ["top_flange", "shear_center", "bottom_flange"] },
         { name: "destabilizing", value_type: "boolean", control: "checkbox", label: { nl: "Destabiliserend", en: "Destabilizing", fr: "Destabilisant" } },
       ],
@@ -5400,6 +5402,18 @@ const TOOL_REFERENCE_ASSETS = {
 } as const;
 
 const FRIENDLY_FIELD_HELP_OVERRIDES = {
+  ec3_lateral_torsional_buckling: {
+    "section.section_type": {
+      en: "auto: a UPN, UPE, UAP, PFC or U name makes it a rolled channel, otherwise a rolled I-section. Channel: EN 1993-1-1 6.3.2.2 with Table 6.4 curve d, shear centre at mid-height.",
+      nl: "auto: een naam UPN, UPE, UAP, PFC of U geeft een gewalst U-profiel, anders een gewalst I-profiel. U-profiel: EN 1993-1-1 6.3.2.2 met tabel 6.4 kromme d, dwarskrachtcentrum op halve hoogte.",
+      fr: "auto: un nom UPN, UPE, UAP, PFC ou U donne un profil U lamine, sinon un profil I lamine. Profil U: EN 1993-1-1 6.3.2.2 avec le tableau 6.4 courbe d, centre de cisaillement a mi-hauteur.",
+    },
+    psi: {
+      en: "Only with linear: end moment ratio M2/M1 from -1 to 1 (1 = uniform moment, -1 = double curvature). C1 from NCCI SN003b Table 3.1.",
+      nl: "Alleen bij linear: verhouding van de eindmomenten M2/M1 van -1 tot 1 (1 = constant moment, -1 = dubbele kromming). C1 volgens NCCI SN003b tabel 3.1.",
+      fr: "Seulement avec linear: rapport des moments d'extremite M2/M1 de -1 a 1 (1 = moment constant, -1 = double courbure). C1 selon NCCI SN003b tableau 3.1.",
+    },
+  },
   ec3_steel_section_check: {
     section_family: {
       en: "auto: from the section properties (I/H section or rolled channel such as UPN, UPE). A chosen type must match the properties.",
@@ -6275,16 +6289,21 @@ const REPORT_SECTION_FIELDS = {
       heading: { nl: "Sectie en belasting", en: "Section and loading", fr: "Section et chargement" },
       fields: [
         { path: ["result", "profile_name"], label: { nl: "Profiel", en: "Profile", fr: "Profil" } },
+        { path: ["result", "section_type"], label: { nl: "Profieltype", en: "Section type", fr: "Type de profil" } },
         { path: ["result", "steel_grade"], label: { nl: "Staalkwaliteit", en: "Steel grade", fr: "Nuance acier" } },
         { path: ["result", "m_ed_knm"], label: { nl: "MEd", en: "MEd", fr: "MEd" }, unit: "kNm" },
         { path: ["result", "unbraced_length_m"], label: { nl: "Ongebrande lengte", en: "Unbraced length", fr: "Longueur non contreventee" }, unit: "m" },
         { path: ["result", "loading_type"], label: { nl: "Belastingstype", en: "Loading type", fr: "Type de chargement" } },
+        { path: ["result", "psi"], label: { nl: "Momentverhouding psi", en: "End moment ratio psi", fr: "Rapport des moments psi" } },
         { path: ["result", "load_position"], label: { nl: "Belastingspositie", en: "Load position", fr: "Position de charge" } },
       ],
     },
     {
       heading: { nl: "Kiprespons", en: "LTB response", fr: "Reponse deversement" },
       fields: [
+        { path: ["result", "ltb_method"], label: { nl: "Methode", en: "Method", fr: "Methode" } },
+        { path: ["result", "ltb_curve"], label: { nl: "Kipkromme", en: "LTB curve", fr: "Courbe de deversement" } },
+        { path: ["result", "c1"], label: { nl: "C1", en: "C1", fr: "C1" } },
         { path: ["result", "mcr_knm"], label: { nl: "Mcr", en: "Mcr", fr: "Mcr" }, unit: "kNm" },
         { path: ["result", "lambda_lt"], label: { nl: "Lambda LT", en: "Lambda LT", fr: "Lambda LT" } },
         { path: ["result", "chi_lt"], label: { nl: "Chi LT", en: "Chi LT", fr: "Chi LT" } },
@@ -8576,6 +8595,14 @@ export function buildPayloadFromFormValues(toolId, values) {
   for (const field of tool.form.fields) {
     const path = field.path || field.name.split(".");
     const rawValue = values[field.name] ?? valueAtPath(tool.sample, path) ?? "";
+    if (field.only_with) {
+      // a field that only belongs to one choice of another field (psi only with loading_type linear)
+      const other = values[field.only_with.name] ?? valueAtPath(tool.sample, field.only_with.name.split("."));
+      if (other !== field.only_with.value) {
+        deleteValueAtPath(payload, path);
+        continue;
+      }
+    }
     if (field.omit_if !== undefined && (rawValue === field.omit_if || rawValue === "")) {
       // an "auto" choice leaves the field out of the request (the API decides)
       deleteValueAtPath(payload, path);

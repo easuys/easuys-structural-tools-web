@@ -3666,3 +3666,17 @@ test("the evidence explainer is localized, linked from the badges and names no s
   assert.match(appJs, /resultEvidence\.innerHTML = buildEvidenceSummaryHtml\(state\.toolId, state\.lang\)/);
   assert.match(appJs, /toolChecks\.innerHTML = buildEvidenceExplainerHtml\(state\.lang\)/);
 });
+
+test("EC3 LTB form: psi goes with linear only, section_type auto is left out (API formula 2026-12-22.5)", () => {
+  const base = { "section.section_type": "auto", loading_type: "uniform", psi: "0.5" };
+  const uniform = buildPayloadFromFormValues("ec3_lateral_torsional_buckling", base);
+  assert.equal("psi" in uniform, false, "psi is refused by the API with uniform");
+  assert.equal("section_type" in uniform.section, false, "auto lets the API decide from the profile name");
+  const linear = buildPayloadFromFormValues("ec3_lateral_torsional_buckling", { ...base, loading_type: "linear" });
+  assert.equal(linear.psi, 0.5);
+  const empty = buildPayloadFromFormValues("ec3_lateral_torsional_buckling", { ...base, loading_type: "linear", psi: "" });
+  assert.equal("psi" in empty, false, "an empty psi is left out, the API then asks for it");
+  const channel = buildPayloadFromFormValues("ec3_lateral_torsional_buckling", { ...base, "section.section_type": "channel" });
+  assert.equal(channel.section.section_type, "channel");
+  assert.equal(channel.section.h_mm, 240);
+});
