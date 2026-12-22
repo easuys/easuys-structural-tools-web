@@ -1803,8 +1803,9 @@ export const TOOL_CATALOG = {
         n_ed_kn: 80,
         my_ed_knm: 80,
         mz_ed_knm: 8,
-        vy_ed_kn: 100,
-        vz_ed_kn: 50,
+        vz_ed_kn: 100,
+        vy_ed_kn: 50,
+        shear_convention: "en1993",
         m_sls_knm: 60,
         span_m: 5,
       },
@@ -1832,6 +1833,14 @@ export const TOOL_CATALOG = {
           control: "number",
           step: "1",
           label: { nl: "Aantal profielen", en: "Profile count", fr: "Nombre profils" },
+        },
+        {
+          name: "section_family",
+          value_type: "string",
+          control: "select",
+          label: { nl: "Profieltype", en: "Section type", fr: "Type de profil" },
+          options: ["auto", "I_H", "channel"],
+          omit_if: "auto",
         },
         {
           name: "section.h_mm",
@@ -1954,19 +1963,19 @@ export const TOOL_CATALOG = {
           unit: "kNm",
         },
         {
-          name: "loads.vy_ed_kn",
-          value_type: "number",
-          control: "number",
-          step: "1",
-          label: { nl: "Vy,Ed", en: "Vy,Ed", fr: "Vy,Ed" },
-          unit: "kN",
-        },
-        {
           name: "loads.vz_ed_kn",
           value_type: "number",
           control: "number",
           step: "1",
           label: { nl: "Vz,Ed", en: "Vz,Ed", fr: "Vz,Ed" },
+          unit: "kN",
+        },
+        {
+          name: "loads.vy_ed_kn",
+          value_type: "number",
+          control: "number",
+          step: "1",
+          label: { nl: "Vy,Ed", en: "Vy,Ed", fr: "Vy,Ed" },
           unit: "kN",
         },
         {
@@ -2060,8 +2069,9 @@ export const TOOL_CATALOG = {
         n_ed_kn: 80,
         my_ed_knm: 80,
         mz_ed_knm: 8,
-        vy_ed_kn: 100,
-        vz_ed_kn: 50,
+        vz_ed_kn: 100,
+        vy_ed_kn: 50,
+        shear_convention: "en1993",
         m_sls_knm: 60,
         span_m: 5,
       },
@@ -2112,8 +2122,8 @@ export const TOOL_CATALOG = {
         { name: "max_utilization", value_type: "number", control: "number", step: "0.01", label: { nl: "Max benutting", en: "Max utilization", fr: "Utilisation max" } },
         { name: "loads.my_ed_knm", value_type: "number", control: "number", step: "1", label: { nl: "My,Ed", en: "My,Ed", fr: "My,Ed" }, unit: "kNm" },
         { name: "loads.mz_ed_knm", value_type: "number", control: "number", step: "1", label: { nl: "Mz,Ed", en: "Mz,Ed", fr: "Mz,Ed" }, unit: "kNm" },
-        { name: "loads.vy_ed_kn", value_type: "number", control: "number", step: "1", label: { nl: "Vy,Ed", en: "Vy,Ed", fr: "Vy,Ed" }, unit: "kN" },
         { name: "loads.vz_ed_kn", value_type: "number", control: "number", step: "1", label: { nl: "Vz,Ed", en: "Vz,Ed", fr: "Vz,Ed" }, unit: "kN" },
+        { name: "loads.vy_ed_kn", value_type: "number", control: "number", step: "1", label: { nl: "Vy,Ed", en: "Vy,Ed", fr: "Vy,Ed" }, unit: "kN" },
         { name: "loads.m_sls_knm", value_type: "number", control: "number", step: "1", label: { nl: "M SLS", en: "M SLS", fr: "M SLS" }, unit: "kNm" },
         { name: "loads.span_m", value_type: "number", control: "number", step: "0.1", label: { nl: "Overspanning", en: "Span", fr: "Portee" }, unit: "m" },
         { name: "candidates.0.profile_name", path: ["candidates", 0, "profile_name"], value_type: "string", control: "text", label: { nl: "Kandidaat 1", en: "Candidate 1", fr: "Candidat 1" } },
@@ -4987,6 +4997,35 @@ function localizedText(value: any, lang: string) {
 }
 
 /** The API's /schema entry for a calculator (null while /schema is not loaded or lacks the route). */
+// EN 1993-1-1 shear names in the EC3 section check and profile optimizer (API formula 2026-12-22.3).
+const SHEAR_NAMES_TOOLS = ["ec3_steel_section_check", "ec3_profile_optimizer"];
+const SHEAR_NAMES_TEXT = {
+  refused: {
+    nl: "Sinds 22/12/2026 volgen de dwarskrachten de benaming van EN 1993-1-1: Vz,Ed is evenwijdig aan het lijf (de verticale dwarskracht van een ligger die om y buigt) en Vy,Ed evenwijdig aan de flenzen. Deze invoer is van voor die wijziging. Controleer beide waarden in het formulier en reken opnieuw.",
+    en: "Since 22/12/2026 the shear forces follow EN 1993-1-1: Vz,Ed is parallel to the web (the vertical shear of a beam bent about y) and Vy,Ed parallel to the flanges. This input dates from before that change. Check both values in the form and calculate again.",
+    fr: "Depuis le 22/12/2026, les efforts tranchants suivent la notation de l'EN 1993-1-1: Vz,Ed est parallele a l'ame (l'effort tranchant vertical d'une poutre flechie autour de y) et Vy,Ed parallele aux semelles. Cette saisie date d'avant ce changement. Verifiez les deux valeurs dans le formulaire et relancez le calcul.",
+  },
+  oldApi: {
+    nl: "De rekenserver gebruikt nog de vorige benaming van de dwarskrachten. Het resultaat wordt daarom niet getoond. Probeer het later opnieuw.",
+    en: "The calculation server still uses the previous names of the shear forces, so the result is not shown. Please try again later.",
+    fr: "Le serveur de calcul utilise encore l'ancienne notation des efforts tranchants. Le resultat n'est donc pas affiche. Veuillez reessayer plus tard.",
+  },
+};
+
+/** True unless the answer of an EC3 section tool comes from an API without the EN 1993-1-1 shear names. */
+export function hasEnShearNames(toolId: string, response: any) {
+  if (!SHEAR_NAMES_TOOLS.includes(toolId)) return true;
+  if (toolId === "ec3_steel_section_check") return typeof response?.result?.section_family === "string";
+  const evaluated = response?.result?.evaluated_profiles;
+  return Array.isArray(evaluated) && evaluated.every((item: any) => typeof item?.section_family === "string");
+}
+
+/** The page's own text for a request the API refused because it lacks loads.shear_convention, else "". */
+export function shearNamesRefusalText(toolId: string, error: unknown, lang: keyof typeof TEXT = "en") {
+  if (!SHEAR_NAMES_TOOLS.includes(toolId)) return "";
+  return /shear_convention is required/.test(String(error ?? "")) ? SHEAR_NAMES_TEXT.refused[lang] : "";
+}
+
 export function schemaEntryForTool(toolId: string, schemaMetadata: any = schemaMetadataCache) {
   const endpoint = TOOL_CATALOG[toolId]?.endpoint;
   const entry = endpoint ? schemaMetadata?.schemas?.[endpoint] : null;
@@ -5295,6 +5334,35 @@ const TOOL_REFERENCE_ASSETS = {
 } as const;
 
 const FRIENDLY_FIELD_HELP_OVERRIDES = {
+  ec3_steel_section_check: {
+    section_family: {
+      en: "auto: from the section properties (I/H section or rolled channel such as UPN, UPE). A chosen type must match the properties.",
+      nl: "auto: volgt uit de doorsnede-eigenschappen (I/H-profiel of gewalst U-profiel zoals UPN, UPE). Een gekozen type moet bij de eigenschappen passen.",
+      fr: "auto: deduit des proprietes de la section (profil I/H ou profil U lamine comme UPN, UPE). Un type choisi doit correspondre aux proprietes.",
+    },
+    "loads.vz_ed_kn": {
+      en: "Shear force parallel to the web: the vertical shear of a beam bent about y (EN 1993-1-1 names since 22/12/2026).",
+      nl: "Dwarskracht evenwijdig aan het lijf: de verticale dwarskracht van een ligger die om y buigt (benaming van EN 1993-1-1 sinds 22/12/2026).",
+      fr: "Effort tranchant parallele a l'ame: l'effort tranchant vertical d'une poutre flechie autour de y (notation de l'EN 1993-1-1 depuis le 22/12/2026).",
+    },
+    "loads.vy_ed_kn": {
+      en: "Shear force parallel to the flanges (horizontal for a beam bent about y).",
+      nl: "Dwarskracht evenwijdig aan de flenzen (horizontaal bij een ligger die om y buigt).",
+      fr: "Effort tranchant parallele aux semelles (horizontal pour une poutre flechie autour de y).",
+    },
+  },
+  ec3_profile_optimizer: {
+    "loads.vz_ed_kn": {
+      en: "Shear force parallel to the web: the vertical shear of a beam bent about y (EN 1993-1-1 names since 22/12/2026).",
+      nl: "Dwarskracht evenwijdig aan het lijf: de verticale dwarskracht van een ligger die om y buigt (benaming van EN 1993-1-1 sinds 22/12/2026).",
+      fr: "Effort tranchant parallele a l'ame: l'effort tranchant vertical d'une poutre flechie autour de y (notation de l'EN 1993-1-1 depuis le 22/12/2026).",
+    },
+    "loads.vy_ed_kn": {
+      en: "Shear force parallel to the flanges (horizontal for a beam bent about y).",
+      nl: "Dwarskracht evenwijdig aan de flenzen (horizontaal bij een ligger die om y buigt).",
+      fr: "Effort tranchant parallele aux semelles (horizontal pour une poutre flechie autour de y).",
+    },
+  },
   ec3_bolted_lap_joint: {
     e1_mm: {
       en: "Loaded end distance parallel to the force direction.",
@@ -5601,7 +5669,7 @@ const RESULT_SUMMARY_FIELDS = {
     { path: ["result", "critical_check"], label: { nl: "Kritisch", en: "Critical", fr: "Critique" } },
     { path: ["result", "utilization_percent"], label: { nl: "Benutting", en: "Utilization", fr: "Utilisation" }, unit: "%" },
     { path: ["result", "resistances", "m_y_rd_knm"], label: { nl: "My,Rd", en: "My,Rd", fr: "My,Rd" }, unit: "kNm" },
-    { path: ["result", "resistances", "v_y_rd_kn"], label: { nl: "Vy,Rd", en: "Vy,Rd", fr: "Vy,Rd" }, unit: "kN" },
+    { path: ["result", "resistances", "vz_rd_kn"], label: { nl: "Vz,Rd", en: "Vz,Rd", fr: "Vz,Rd" }, unit: "kN" },
     { path: ["result", "warning_codes"], label: { nl: "Waarschuwingen", en: "Warnings", fr: "Avertissements" }, format: "warnings" },
   ],
   ec3_lateral_torsional_buckling: [
@@ -6057,6 +6125,7 @@ const REPORT_SECTION_FIELDS = {
       heading: { nl: "Sectie en classificatie", en: "Section and classification", fr: "Section et classification" },
       fields: [
         { path: ["result", "profile_name"], label: { nl: "Profiel", en: "Profile", fr: "Profil" } },
+        { path: ["result", "section_family"], label: { nl: "Profieltype", en: "Section type", fr: "Type de profil" } },
         { path: ["result", "steel_grade"], label: { nl: "Staalkwaliteit", en: "Steel grade", fr: "Nuance acier" } },
         { path: ["result", "section_class"], label: { nl: "Sectieklasse", en: "Section class", fr: "Classe section" } },
         { path: ["result", "flange_class"], label: { nl: "Flensklasse", en: "Flange class", fr: "Classe semelle" } },
@@ -6069,8 +6138,8 @@ const REPORT_SECTION_FIELDS = {
         { path: ["result", "resistances", "n_rd_kn"], label: { nl: "NRd", en: "NRd", fr: "NRd" }, unit: "kN" },
         { path: ["result", "resistances", "m_y_rd_knm"], label: { nl: "My,Rd", en: "My,Rd", fr: "My,Rd" }, unit: "kNm" },
         { path: ["result", "resistances", "m_z_rd_knm"], label: { nl: "Mz,Rd", en: "Mz,Rd", fr: "Mz,Rd" }, unit: "kNm" },
-        { path: ["result", "resistances", "v_y_rd_kn"], label: { nl: "Vy,Rd", en: "Vy,Rd", fr: "Vy,Rd" }, unit: "kN" },
-        { path: ["result", "resistances", "v_z_rd_kn"], label: { nl: "Vz,Rd", en: "Vz,Rd", fr: "Vz,Rd" }, unit: "kN" },
+        { path: ["result", "resistances", "vz_rd_kn"], label: { nl: "Vz,Rd (lijf)", en: "Vz,Rd (web)", fr: "Vz,Rd (ame)" }, unit: "kN" },
+        { path: ["result", "resistances", "vy_rd_kn"], label: { nl: "Vy,Rd (flenzen)", en: "Vy,Rd (flanges)", fr: "Vy,Rd (semelles)" }, unit: "kN" },
       ],
     },
     {
@@ -7422,7 +7491,8 @@ function buildEc3VisualizationCard(response: any, lang: keyof typeof TEXT) {
     const deflectionLimit = response.result.deflection_check?.limit_mm || response.result.optimized_profile?.deflection_check?.limit_mm;
     const utilization = response.result.max_utilization ?? response.result.optimized_profile?.max_utilization;
     const critical = response.result.critical_check ?? response.result.optimized_profile?.critical_check ?? "n/a";
-    const svg = buildISectionSvg(section);
+    const family = response.result.section_family ?? response.result.optimized_profile?.section_family;
+    const svg = family === "channel" ? buildChannelSectionSvg(section) : buildISectionSvg(section);
     const metrics = buildMetricBars([
       { label: "Utilization", value: utilizationPercent(utilization), display: formatVisualizationRatio(utilization) },
       { label: "Deflection", value: ratioPercent(deflection, deflectionLimit), display: deflection !== undefined ? `${formatSummaryNumber(deflection)} mm` : critical },
@@ -8017,6 +8087,30 @@ function buildISectionSvg(section: any) {
     </svg>`;
 }
 
+function buildChannelSectionSvg(section: any) {
+  const h = Math.max(1, numberOrNull(section?.h_mm) || 200);
+  const b = Math.max(1, numberOrNull(section?.b_mm) || 75);
+  const tw = Math.max(1, numberOrNull(section?.tw_mm) || 8);
+  const tf = Math.max(1, numberOrNull(section?.tf_mm) || 11);
+  const width = 220;
+  const height = 240;
+  const pad = 22;
+  const scale = Math.min((width - 2 * pad) / b, (height - 2 * pad) / h);
+  const flangeW = b * scale;
+  const flangeT = tf * scale;
+  const webT = tw * scale;
+  const webH = Math.max(10, (h - 2 * tf) * scale);
+  const x = (width - flangeW) / 2;
+  const y = (height - (2 * flangeT + webH)) / 2;
+  return `
+    <svg class="visual-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Steel channel section">
+      <rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="#ffffff"></rect>
+      <rect x="${x}" y="${y}" width="${flangeW}" height="${flangeT}" fill="#8c9dad" stroke="#2b4c65"></rect>
+      <rect x="${x}" y="${y + flangeT}" width="${webT}" height="${webH}" fill="#8c9dad" stroke="#2b4c65"></rect>
+      <rect x="${x}" y="${y + flangeT + webH}" width="${flangeW}" height="${flangeT}" fill="#8c9dad" stroke="#2b4c65"></rect>
+    </svg>`;
+}
+
 function buildPlateSectionSvg(widthMm: number, thicknessMm: number) {
   const width = 220;
   const height = 180;
@@ -8322,6 +8416,11 @@ export function buildPayloadFromFormValues(toolId, values) {
   for (const field of tool.form.fields) {
     const path = field.path || field.name.split(".");
     const rawValue = values[field.name] ?? valueAtPath(tool.sample, path) ?? "";
+    if (field.omit_if !== undefined && (rawValue === field.omit_if || rawValue === "")) {
+      // an "auto" choice leaves the field out of the request (the API decides)
+      deleteValueAtPath(payload, path);
+      continue;
+    }
     setValueAtPath(payload, path, coerceFieldValue(field, rawValue));
   }
   return payload;
@@ -8518,7 +8617,13 @@ export function initApp(documentRef = globalThis.document) {
         unavailableMessage = buildAvailabilityNotice(submittedToolId, state.lang, result.availability)?.message || "";
       }
       if (!response.ok || !hasCalculationResult(result)) {
+        unavailableMessage = unavailableMessage || shearNamesRefusalText(submittedToolId, result?.error, state.lang);
         throw new Error(result?.error || "The calculation did not return a result record.");
+      }
+      if (!hasEnShearNames(submittedToolId, result)) {
+        // A page with the EN 1993-1-1 shear names must not show the answer of an API with the old names.
+        unavailableMessage = SHEAR_NAMES_TEXT.oldApi[state.lang];
+        throw new Error("The API answered with the previous shear names.");
       }
       renderResultSummary(resultSummary, result, state.lang);
       renderReport(report, result, state.lang);
@@ -8752,6 +8857,11 @@ function setValueAtPath(target, path, value) {
     cursor = cursor[key];
   }
   cursor[path[path.length - 1]] = value;
+}
+
+function deleteValueAtPath(target, path) {
+  const parent = valueAtPath(target, path.slice(0, -1));
+  if (parent && typeof parent === "object") delete parent[path[path.length - 1]];
 }
 
 function cloneJson(value) {
