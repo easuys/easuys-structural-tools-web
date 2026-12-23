@@ -5425,9 +5425,9 @@ const FRIENDLY_FIELD_HELP_OVERRIDES = {
     },
     ec3_channel_beam_torsion: {
         profile_name: {
-            en: "UPN designation of the torsion table (UPN 180, 200, 260 and 300 for now). The section values must be those of that profile.",
-            nl: "UPN-aanduiding uit de torsietabel (voorlopig UPN 180, 200, 260 en 300). De doorsnedewaarden moeten die van dat profiel zijn.",
-            fr: "Designation UPN de la table de torsion (pour l'instant UPN 180, 200, 260 et 300). Les valeurs de section doivent etre celles de ce profil.",
+            en: "UPN or UPE designation of the torsion table (UPN 100 to 400, UPE 80 to 400). The section values must be those of that profile. For UPE the calculation uses I_w of the catalogue.",
+            nl: "UPN- of UPE-aanduiding uit de torsietabel (UPN 100 tot 400, UPE 80 tot 400). De doorsnedewaarden moeten die van dat profiel zijn. Voor UPE rekent de toets met I_w uit de catalogus.",
+            fr: "Designation UPN ou UPE de la table de torsion (UPN 100 a 400, UPE 80 a 400). Les valeurs de section doivent etre celles de ce profil. Pour les UPE le calcul prend I_w du catalogue.",
         },
         load_line_mm: {
             en: "Where the load acts, measured from the back of the web towards the flange tips (37.5 mm = middle of a UPN 200 flange, negative behind the web). The shear centre lies behind the web.",
