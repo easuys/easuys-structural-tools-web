@@ -38,6 +38,7 @@ import {
   formatSchemaDefault,
   formatJson,
   hasEnShearNames,
+  ltbSectionShape,
   resolveInitialToolId,
   shearNamesRefusalText,
 } from "../app.js";
@@ -3680,6 +3681,36 @@ test("EC3 LTB form: psi goes with linear only, section_type auto is left out (AP
   const channel = buildPayloadFromFormValues("ec3_lateral_torsional_buckling", { ...base, "section.section_type": "channel" });
   assert.equal(channel.section.section_type, "channel");
   assert.equal(channel.section.h_mm, 240);
+});
+
+test("EC3 LTB drawing follows result.section_type: a channel is drawn as a C, otherwise an I", () => {
+  const response = (sectionType) => ({
+    calculator_id: "ec3_lateral_torsional_buckling",
+    input: { profile_name: "UPE 200", section: { h_mm: 200, b_mm: 80 } },
+    result: { utilization_ratio: 0.62, chi_lt: 0.71, ...(sectionType ? { section_type: sectionType } : {}) },
+  });
+  assert.equal(ltbSectionShape(response("channel")), "channel");
+  assert.equal(ltbSectionShape(response("i_section")), "i_section");
+  assert.equal(ltbSectionShape(response(undefined)), "i_section");
+  assert.equal(ltbSectionShape(null), "i_section");
+
+  const channelHtml = buildVisualizationHtml(response("channel"), "en");
+  assert.match(channelHtml, /Steel channel section/);
+  assert.doesNotMatch(channelHtml, /Steel I-section/);
+  // C shape: the web starts at the left edge of both flanges, the flanges point to the right
+  const channelSvg = channelHtml.match(/<svg[^>]*Steel channel section[\s\S]*?<\/svg>/)[0];
+  const rects = [...channelSvg.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)].slice(1).map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(rects.length, 3);
+  const [topFlange, web, bottomFlange] = rects;
+  assert.equal(web[0], topFlange[0]);
+  assert.equal(web[0], bottomFlange[0]);
+  assert.ok(web[1] < topFlange[1] / 3, "the web is much thinner than the flange width");
+
+  for (const sectionType of ["i_section", undefined]) {
+    const html = buildVisualizationHtml(response(sectionType), "en");
+    assert.match(html, /Steel I-section/);
+    assert.doesNotMatch(html, /Steel channel section/);
+  }
 });
 
 test("friendly form fields start from the sample, also with a dotted name (section.h_mm)", () => {
