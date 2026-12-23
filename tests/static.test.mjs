@@ -146,7 +146,7 @@ test("frontend is configured for structural subdomain and private API", async ()
   );
   assert.equal(packageJson.scripts.build, "tsc");
   assert.match(packageJson.scripts.test, /npm run build/);
-  assert.match(packageJson.devDependencies.typescript, /^\^6\./);
+  assert.match(packageJson.devDependencies.typescript, /^\^7\./);
   assert.deepEqual(tsconfig.include, ["app.ts"]);
 });
 
